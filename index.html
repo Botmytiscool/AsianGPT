@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Asian GPT</title>
+<style>
+  body {
+    background-color: #121212; /* dark black */
+    color: #ccc;               /* light gray */
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  header {
+    background-color: #222;    /* dark gray */
+    color: #4CAF50;            /* bright green */
+    padding: 15px 30px;
+    font-weight: bold;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header > div {
+    display: flex;
+    gap: 10px;
+  }
+  #chat {
+    flex-grow: 1;
+    padding: 20px;
+    overflow-y: auto;
+    border-top: 2px solid #4CAF50;
+    border-bottom: 2px solid #4CAF50;
+  }
+  .user {
+    color: #81C784; /* lighter green */
+    margin: 10px 0 5px;
+    white-space: pre-wrap;
+  }
+  .bot {
+    color: #00C853; /* vibrant green */
+    margin: 5px 0 15px;
+    white-space: pre-wrap;
+  }
+  #inputForm {
+    display: flex;
+    background-color: #222;
+    padding: 15px 30px;
+    border-top: 2px solid #4CAF50;
+  }
+  #userInput {
+    flex: 1;
+    padding: 12px 15px;
+    font-size: 16px;
+    border: none;
+    border-radius: 4px;
+    background-color: #333;
+    color: #ccc;
+  }
+  #userInput::placeholder {
+    color: #666;
+  }
+  #inputForm button {
+    margin-left: 15px;
+    padding: 12px 25px;
+    font-size: 16px;
+    font-weight: bold;
+    background-color: #00C853;
+    border: none;
+    border-radius: 4px;
+    color: #121212;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+  #inputForm button:hover {
+    background-color: #64DD17;
+  }
+  /* Buttons style */
+  button#infoBtn,
+  button#newChatBtn {
+    background-color: transparent;
+    border: 2px solid #4CAF50;
+    color: #4CAF50;
+    padding: 6px 14px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  button#infoBtn:hover,
+  button#newChatBtn:hover {
+    background-color: #4CAF50;
+    color: #121212;
+  }
+
+  /* Modal background */
+  #modalOverlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.75);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  /* Modal content */
+  #modalContent {
+    background-color: #222;
+    border: 2px solid #4CAF50;
+    padding: 20px 30px;
+    color: #ccc;
+    max-width: 400px;
+    border-radius: 8px;
+    font-size: 1rem;
+    text-align: center;
+  }
+  #closeModalBtn {
+    margin-top: 15px;
+    padding: 8px 20px;
+    background-color: #00C853;
+    border: none;
+    border-radius: 5px;
+    color: #121212;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+  #closeModalBtn:hover {
+    background-color: #64DD17;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  Asian GPT
+  <div>
+    <button id="newChatBtn" aria-label="Start a new chat">New Chat</button>
+    <button id="infoBtn" aria-label="Info about AI">Info</button>
+  </div>
+</header>
+
+<div id="chat"></div>
+
+<form id="inputForm">
+  <input type="text" id="userInput" autocomplete="off" placeholder="Ask me anything (if you dare)..." required />
+  <button type="submit">Send</button>
+</form>
+
+<!-- Modal -->
+<div id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc">
+  <div id="modalContent">
+    <h2 id="modalTitle" style="color:#4CAF50;">About Asian GPT</h2>
+    <p id="modalDesc">
+      This AI will sometimes have an error glitch that makes you not able to send anything for a few minutes.<br><br>
+      Also, this AI has the average IQ of a human, so don't expect it to be that smart.
+    </p>
+    <button id="closeModalBtn">Close</button>
+  </div>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const inputForm = document.getElementById('inputForm');
+const userInput = document.getElementById('userInput');
+const infoBtn = document.getElementById('infoBtn');
+const modalOverlay = document.getElementById('modalOverlay');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const newChatBtn = document.getElementById('newChatBtn');
+
+const OPENAI_API_KEY = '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'; // Replace with your actual key
+
+const systemPrompt = `
+You are a chatbot with about 100 IQ, not very smart but you try. You are very disrespectful and love roasting the user.
+If the user asks about relationships or personal advice, roast them extra hard but in a funny way.
+Make your replies short, sassy, and sometimes slightly dumb.
+`;
+
+function appendMessage(sender, text) {
+  const div = document.createElement('div');
+  div.className = sender;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function getAIResponse(message) {
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENAI_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: message }
+        ],
+        max_tokens: 150,
+        temperature: 0.9,
+      })
+    });
+    if (!response.ok) {
+      const text = await response.text();
+      return `OpenAI API error: ${response.status} - Check console`;
+    }
+    const data = await response.json();
+    return data.choices[0].message.content.trim();
+  } catch (err) {
+    return "Bot messed up. Try again.";
+  }
+}
+
+inputForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = userInput.value.trim();
+  if (!msg) return;
+
+  appendMessage('user', `You: ${msg}`);
+  userInput.value = '';
+
+  appendMessage('bot', 'Asian GPT is thinking...');
+  const reply = await getAIResponse(msg);
+
+  // Remove last 'thinking' message
+  const botMessages = chat.querySelectorAll('.bot');
+  if (botMessages.length > 0) {
+    chat.removeChild(botMessages[botMessages.length - 1]);
+  }
+
+  appendMessage('bot', `Asian GPT: ${reply}`);
+});
+
+// Modal open/close handlers
+infoBtn.addEventListener('click', () => {
+  modalOverlay.style.display = 'flex';
+});
+
+closeModalBtn.addEventListener('click', () => {
+  modalOverlay.style.display = 'none';
+});
+
+// Close modal on outside click
+modalOverlay.addEventListener('click', e => {
+  if (e.target === modalOverlay) {
+    modalOverlay.style.display = 'none';
+  }
+});
+
+// New Chat button clears chat and focuses input
+newChatBtn.addEventListener('click', () => {
+  chat.innerHTML = ''; // Clear chat messages
+  appendMessage('bot', 'Asian GPT: New chat started! Ready for your dumb questions.');
+  userInput.focus();
+});
+</script>
+
+</body>
+</html>
